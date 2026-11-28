@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusPulse — Gradebook, Campus ERP & Parent Community</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 2px 12px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex overflow-x-hidden bg-slate-50 text-slate-900">
+
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden"></div>
+
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-[272px] bg-slate-900 text-slate-300 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 border-r border-slate-800">
+    <div class="flex flex-col flex-1 overflow-y-auto">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800/80 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-display font-bold text-white text-lg tracking-tight block leading-none">CampusPulse</span>
+            <span class="text-[11px] text-slate-400 font-medium">Enterprise Campus ERP</span>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg" aria-label="Close Sidebar">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-4 py-3.5 border-b border-slate-800/80 shrink-0">
+        <div id="sidebar-user-card" class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/50"></div>
+      </div>
+
+      <nav id="sidebar-nav" class="p-3 space-y-2 flex-1 overflow-y-auto"></nav>
+    </div>
+
+    <div class="p-3.5 border-t border-slate-800/80 space-y-2 shrink-0 bg-slate-900">
+      <div class="px-3 py-2 rounded-xl bg-slate-800/50 text-xs text-slate-400 flex items-center justify-between">
+        <span>Session 2026–27</span>
+        <span class="font-semibold text-emerald-400 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online
+        </span>
+      </div>
+      <button onclick="openResetModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span>Reset Demo Data</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Open Navigation">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 id="page-title" class="font-display font-bold text-slate-900 text-base sm:text-xl truncate">Dashboard Overview</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="relative hidden md:block w-52 lg:w-64">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input
+            id="global-search-input"
+            type="text"
+            placeholder="Search students, invoices, courses..."
+            oninput="handleGlobalSearch(this.value)"
+            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-100/80 border border-transparent focus:border-indigo-400 focus:bg-white rounded-xl outline-none transition-all placeholder:text-slate-400"
+          />
+          <div id="global-search-results" class="hidden absolute top-full mt-2 left-0 right-0 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 max-h-72 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+          <span class="hidden sm:inline-block text-[11px] font-semibold text-slate-500 pl-2 pr-1.5 uppercase tracking-wide">Role:</span>
+          <select
+            id="role-switcher"
+            onchange="switchRole(this.value)"
+            aria-label="Switch User Role"
+            class="bg-white text-slate-800 text-xs sm:text-sm font-semibold py-1.5 pl-2.5 pr-6 rounded-lg shadow-xs border border-slate-200/70 outline-none cursor-pointer focus:ring-2 focus:ring-indigo-500/30"
+          >
+            <option value="admin">🛡️ Admin</option>
+            <option value="teacher">👩‍🏫 Teacher</option>
+            <option value="student">🎓 Student</option>
+            <option value="parent">👨‍👩‍👧‍👦 Parent</option>
+          </select>
+        </div>
+
+        <div class="relative">
+          <button
+            id="notif-btn"
+            onclick="toggleNotifications()"
+            class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors"
+            title="Notifications"
+          >
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">0</span>
+          </button>
+
+          <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden animate-fade-in">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div class="flex items-center gap-2">
+                <h3 class="font-display font-bold text-sm text-slate-900">Notifications</h3>
+                <span id="notif-unread-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0 new</span>
+              </div>
+              <button onclick="markAllNotificationsRead()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Mark all read</button>
+            </div>
+            <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="parent-child-banner" class="hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-700 text-white px-4 sm:px-6 py-2.5 shadow-sm">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+          <div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <span class="font-medium text-indigo-100">Parent Portal — Linked Child:</span>
+            <span id="parent-selected-child-label" class="font-bold ml-1 text-white"></span>
+          </div>
+        </div>
+        <div id="parent-child-buttons" class="flex items-center gap-2 flex-wrap"></div>
+      </div>
+    </div>
+
+    <main id="app-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto animate-fade-in block"></main>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'campusPulse_erp_v2';
+
+    const ROLE_PROFILES = {
+      admin: { name: 'Dr. Rajeshwar Rao', title: 'Principal & Campus Admin', avatar: 'RR', color: 'bg-indigo-600' },
+      teacher: { name: 'Prof. Ananya Verma', title: 'Senior Faculty · Grade 10-A', avatar: 'AV', color: 'bg-violet-600' },
+      student: { name: 'Aarav Sharma', title: 'Student · Grade 10-A', avatar: 'AS', color: 'bg-emerald-600', studentId: 'stu-1' },
+      parent: { name: 'Meera Sharma', title: 'Parent · 2 Linked Children', avatar: 'MS', color: 'bg-amber-500', linkedChildrenIds: ['stu-1', 'stu-6'] },
+    };
+
+    const NAV_CATEGORIES = [
+      { id: 'cat-overview', label: 'Overview', items: [{ id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' }] },
+      {
+        id: 'cat-academics',
+        label: 'Academics & Exams',
+        items: [
+          { id: 'gradebook', label: 'Gradebook & Assessments', icon: 'book-open-check' },
+          { id: 'attendance', label: 'Attendance Tracker', icon: 'calendar-check' },
+          { id: 'courses', label: 'Courses & Schedule', icon: 'library' },
+          { id: 'online-exam', label: 'Online Exam & Enrollment', icon: 'file-question' },
+          { id: 'admissions', label: 'Admission Management', icon: 'user-plus' },
+        ],
+      },
+      {
+        id: 'cat-finance',
+        label: 'Finance & Billing',
+        items: [
+          { id: 'payments', label: 'Payments & Fee Portal', icon: 'wallet' },
+          { id: 'invoices', label: 'Invoices & Credit Notes', icon: 'receipt' },
+        ],
+      },
+      {
+        id: 'cat-community',
+        label: 'Parent & Community',
+        items: [
+          { id: 'community', label: 'Parent Community Hub', icon: 'users' },
+          { id: 'messages', label: 'Direct Messages', icon: 'message-square' },
+          { id: 'my-posts', label: 'My Posts', icon: 'file-text' },
+        ],
+      },
+      {
+        id: 'cat-campus',
+        label: 'Campus Life',
+        items: [
+          { id: 'calendar', label: 'Campus Calendar', icon: 'calendar' },
+          { id: 'drive', label: 'Campus Drive', icon: 'folder-open' },
+          { id: 'venues', label: 'Book a Venue', icon: 'building-2' },
+          { id: 'gatepass', label: 'Gatepass & My Passes', icon: 'ticket' },
+          { id: 'hostel', label: 'Hostel Management', icon: 'bed-double' },
+          { id: 'clubs', label: 'Clubs & Societies', icon: 'sparkles' },
+          { id: 'external-links', label: 'External Links', icon: 'external-link' },
+        ],
+      },
+    ];
+
+    function getDefaultState() {
+      return {
+        currentRole: 'admin',
+        currentTab: 'dashboard',
+        selectedChildId: 'stu-1',
+        collapsedCategories: {},
+        students: [
+          { id: 'stu-1', name: 'Aarav Sharma', gradeLevel: 'Grade 10-A', rollNo: '10A-01', attendanceRate: 94 },
+          { id: 'stu-2', name: 'Priya Nair', gradeLevel: 'Grade 10-A', rollNo: '10A-02', attendanceRate: 96 },
+          { id: 'stu-3', name: 'Rohan Malhotra', gradeLevel: 'Grade 10-A', rollNo: '10A-03', attendanceRate: 70 },
+          { id: 'stu-4', name: 'Zoya Khan', gradeLevel: 'Grade 10-A', rollNo: '10A-04', attendanceRate: 88 },
+          { id: 'stu-5', name: 'Kabir Patel', gradeLevel: 'Grade 10-A', rollNo: '10A-05', attendanceRate: 72 },
+          { id: 'stu-6', name: 'Diya Sharma', gradeLevel: 'Grade 7-B', rollNo: '7B-08', attendanceRate: 92 },
+          { id: 'stu-7', name: 'Ishaan Verma', gradeLevel: 'Grade 7-B', rollNo: '7B-12', attendanceRate: 84 },
+        ],
+        courses: [
+          { id: 'crs-math', code: 'MATH-101', title: 'Advanced Mathematics', instructor: 'Prof. Ananya Verma', schedule: 'Mon, Wed, Fri · 09:00 AM' },
+          { id: 'crs-cs', code: 'CS-204', title: 'Computer Science & Python', instructor: 'Mr. Devansh Kulkarni', schedule: 'Tue, Thu · 10:30 AM' },
+          { id: 'crs-phy', code: 'PHY-102', title: 'Applied Physics', instructor: 'Dr. Kavita Iyer', schedule: 'Mon, Wed · 11:30 AM' },
+          { id: 'crs-eng', code: 'ENG-105', title: 'English Literature', instructor: 'Ms. Clara D’Souza', schedule: 'Tue, Thu, Fri · 01:30 PM' },
+          { id: 'crs-sci7', code: 'SCI-071', title: 'Integrated Science (7-B)', instructor: 'Dr. Kavita Iyer', schedule: 'Mon, Wed, Fri · 10:00 AM' },
+          { id: 'crs-math7', code: 'MATH-072', title: 'Pre-Algebra & Geometry (7-B)', instructor: 'Prof. Ananya Verma', schedule: 'Tue, Thu · 09:00 AM' },
+        ],
+        grades: [
+          { id: 'g-1', studentId: 'stu-1', courseId: 'crs-math', assignments: 92, quizzes: 88, midterm: 91, finalExam: 94 },
+          { id: 'g-2', studentId: 'stu-1', courseId: 'crs-cs', assignments: 96, quizzes: 95, midterm: 93, finalExam: 98 },
+          { id: 'g-3', studentId: 'stu-1', courseId: 'crs-phy', assignments: 85, quizzes: 82, midterm: 86, finalExam: 88 },
+          { id: 'g-4', studentId: 'stu-1', courseId: 'crs-eng', assignments: 88, quizzes: 90, midterm: 84, finalExam: 89 },
+          { id: 'g-5', studentId: 'stu-2', courseId: 'crs-math', assignments: 95, quizzes: 94, midterm: 96, finalExam: 95 },
+          { id: 'g-6', studentId: 'stu-2', courseId: 'crs-cs', assignments: 90, quizzes: 92, midterm: 89, finalExam: 93 },
+          { id: 'g-7', studentId: 'stu-3', courseId: 'crs-math', assignments: 68, quizzes: 64, midterm: 62, finalExam: 70 },
+          { id: 'g-8', studentId: 'stu-3', courseId: 'crs-phy', assignments: 72, quizzes: 68, midterm: 70, finalExam: 74 },
+          { id: 'g-9', studentId: 'stu-4', courseId: 'crs-math', assignments: 84, quizzes: 86, midterm: 82, finalExam: 87 },
+          { id: 'g-10', studentId: 'stu-6', courseId: 'crs-sci7', assignments: 91, quizzes: 89, midterm: 90, finalExam: 93 },
+          { id: 'g-11', studentId: 'stu-6', courseId: 'crs-math7', assignments: 87, quizzes: 85, midterm: 88, finalExam: 89 },
+          { id: 'g-12', studentId: 'stu-7', courseId: 'crs-sci7', assignments: 78, quizzes: 76, midterm: 75, finalExam: 80 },
+        ],
+        invoices: [
+          { id: 'INV-2026-01', studentId: 'stu-1', head: 'Tuition Fee', amount: 18500, dueDate: '2026-12-10', status: 'Pending' },
+          { id: 'INV-2026-02', studentId: 'stu-1', head: 'Transport & Lab', amount: 4200, dueDate: '2026-11-15', status: 'Paid' },
+          { id: 'INV-2026-03', studentId: 'stu-2', head: 'Tuition Fee', amount: 18500, dueDate: '2026-12-10', status: 'Paid' },
+          { id: 'INV-2026-04', studentId: 'stu-3', head: 'Tuition Fee', amount: 18500, dueDate: '2026-11-05', status: 'Overdue' },
+          { id: 'INV-2026-05', studentId: 'stu-6', head: 'Tuition Fee', amount: 15000, dueDate: '2026-12-10', status: 'Pending' },
+          { id: 'INV-2026-06', studentId: 'stu-6', head: 'Hostel & Mess', amount: 9500, dueDate: '2026-11-20', status: 'Paid' },
+        ],
+        notifications: [
+          { id: 'n-1', title: 'Gradebook Updated', body: 'Midterm & final scores published for Grade 10-A.', time: '15m ago', read: false, tab: 'gradebook' },
+          { id: 'n-2', title: 'Fee Reminder', body: 'Tuition fee invoice due on Dec 10, 2026.', time: '1h ago', read: false, tab: 'payments' },
+          { id: 'n-3', title: 'Parent Circular', body: 'PTM schedule and Annual Science Fair details posted.', time: '3h ago', read: false, tab: 'community' },
+          { id: 'n-4', title: 'Gatepass Approved', body: 'Weekend library & campus pass active.', time: 'Yesterday', read: true, tab: 'gatepass' },
+        ],
+        events: [
+          { id: 'ev-1', date: '2026-12-05', title: 'Parent-Teacher Meeting', type: 'Academic', time: '10:00 AM' },
+          { id: 'ev-2', date: '2026-12-10', title: 'Term Fee Due Date', type: 'Finance', time: 'All Day' },
+          { id: 'ev-3', date: '2026-12-14', title: 'Inter-School Coding & Robotics Fest', type: 'Campus', time: '09:30 AM' },
+        ],
+      };
+    }
+
+    let state = loadState();
+    let charts = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...getDefaultState(),
+            ...parsed,
+            students: Array.isArray(parsed.students) && parsed.students.length ? parsed.students : getDefaultState().students,
+            courses: Array.isArray(parsed.courses) && parsed.courses.length ? parsed.courses : getDefaultState().courses,
+            grades: Array.isArray(parsed.grades) && parsed.grades.length ? parsed.grades : getDefaultState().grades,
+            invoices: Array.isArray(parsed.invoices) && parsed.invoices.length ? parsed.invoices : getDefaultState().invoices,
+            notifications: Array.isArray(parsed.notifications) && parsed.notifications.length ? parsed.notifications : getDefaultState().notifications,
+            events: Array.isArray(parsed.events) && parsed.events.length ? parsed.events : getDefaultState().events,
+          };
+        }
+      } catch (e) {}
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const color = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-indigo-600' : 'bg-emerald-600';
+      el.className = `${color} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg animate-fade-in`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (!sb || !bd) return;
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function toggleCategory(catId) {
+      state.collapsedCategories[catId] = !state.collapsedCategories[catId];
+      saveState();
+      renderSidebarNav();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    function navigateTo(tabId) {
+      state.currentTab = tabId;
+      saveState();
+      toggleMobileSidebar(false);
+      renderApp();
+    }
+
+    function switchRole(role) {
+      state.currentRole = role;
+      if (role === 'parent' && !state.selectedChildId) state.selectedChildId = 'stu-1';
+      saveState();
+      renderApp();
+      showToast(`Switched to ${ROLE_PROFILES[role]?.title || role}`, 'info');
+    }
+
+    function selectLinkedChild(childId) {
+      state.selectedChildId = childId;
+      saveState();
+      renderApp();
+    }
+
+    function toggleNotifications() {
+      const dd = document.getElementById('
